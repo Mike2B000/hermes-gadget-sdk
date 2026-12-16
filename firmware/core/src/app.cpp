@@ -1165,11 +1165,11 @@ bool App::wayfinder_tap(int x, int y) {
   if (W <= 0 || H <= 0) return false;
 
   const int pad_x = std::max(14, W / 24);
-  const int top_y = std::max(12, H / 36);
-  const int grid_top = top_y + 48;
-  const int grid_bot = H - std::max(16, H / 28);
-  const int gap_x = 12;
-  const int gap_y = 12;
+  const int top_y = (H >= 320) ? 12 : 2;
+  const int grid_top = (H >= 320) ? (top_y + 48) : (top_y + 24);
+  const int grid_bot = H - ((H >= 320) ? 16 : 6);
+  const int gap_x = (W >= 320) ? 20 : 12;
+  const int gap_y = (H >= 320) ? 20 : 12;
   const int cols = 2;
   const int rows = 3;
   const int tile_w = (W - pad_x * 2 - gap_x * (cols - 1)) / cols;
