@@ -1162,7 +1162,7 @@ bool App::wayfinder_tap(int x, int y) {
   if (!clock_showing_ || !ui_) return false;
   const int W = ui_->area().width;
   const int H = ui_->area().height;
-  if (W <= 0 || H <= 0) return false;
+  if (W < 360 || H < 360) return false;
 
   const int pad_x = std::max(14, W / 24);
   const int top_y = (H >= 320) ? 12 : 2;

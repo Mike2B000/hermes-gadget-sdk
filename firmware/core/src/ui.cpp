@@ -2633,20 +2633,27 @@ void Ui::draw_wayfinder(const UiModel& m) {
   const std::string date_str = m.clock_date.empty() ? "HERMES OS" : fit(m.clock_date, 12);
   p.text(pad_x, top_y + 28, date_str, 1, kCyan);
 
-  const int bat_pct = std::clamp(m.battery >= 0 ? static_cast<int>(m.battery) : 100, 0, 100);
-  const std::string bat_lbl = (m.battery_charging ? "+" : "") + std::to_string(bat_pct) + "%";
-  const int bar_w = 46;
-  const int bar_x = W - pad_x - bar_w - 4;
-  p.text(W - pad_x - Canvas::text_width(bat_lbl, 1), top_y + 2, bat_lbl, 1, bat_pct <= 20 ? kYellow : kCyan);
-  p.fill_rect(bar_x, top_y + 15, bar_w, 10, kPanelBg);
-  p.fill_rect(bar_x, top_y + 15, bar_w, 1, kCyan);
-  p.fill_rect(bar_x, top_y + 24, bar_w, 1, kCyan);
-  p.fill_rect(bar_x, top_y + 15, 1, 10, kCyan);
-  p.fill_rect(bar_x + bar_w - 1, top_y + 15, 1, 10, kCyan);
-  p.fill_rect(bar_x + bar_w, top_y + 18, 3, 4, kYellow);
-  const int fill_w = (bar_w - 4) * bat_pct / 100;
-  if (fill_w > 0) {
-    p.fill_rect(bar_x + 2, top_y + 17, fill_w, 6, bat_pct <= 20 ? kYellow : kCyan);
+  if (m.battery >= 0) {
+    const int bat_pct = std::clamp(static_cast<int>(m.battery), 0, 100);
+    const std::string bat_lbl = (m.battery_charging ? "+" : "") + std::to_string(bat_pct) + "%";
+    const int bar_w = 46;
+    const int bar_x = W - pad_x - bar_w - 4;
+    const int bar_y = (H >= 320) ? (top_y + 15) : 1;
+    const int bar_h = (H >= 320) ? 10 : 8;
+    const int lbl_y = (H >= 320) ? (top_y + 2) : 1;
+    const int lbl_x = (H >= 320) ? (W - pad_x - Canvas::text_width(bat_lbl, 1))
+                                 : (bar_x - Canvas::text_width(bat_lbl, 1) - 4);
+    p.text(lbl_x, lbl_y, bat_lbl, 1, bat_pct <= 20 ? kYellow : kCyan);
+    p.fill_rect(bar_x, bar_y, bar_w, bar_h, kPanelBg);
+    p.fill_rect(bar_x, bar_y, bar_w, 1, kCyan);
+    p.fill_rect(bar_x, bar_y + bar_h - 1, bar_w, 1, kCyan);
+    p.fill_rect(bar_x, bar_y, 1, bar_h, kCyan);
+    p.fill_rect(bar_x + bar_w - 1, bar_y, 1, bar_h, kCyan);
+    p.fill_rect(bar_x + bar_w, bar_y + 2, 3, bar_h - 4, kYellow);
+    const int fill_w = (bar_w - 4) * bat_pct / 100;
+    if (fill_w > 0) {
+      p.fill_rect(bar_x + 2, bar_y + 2, fill_w, bar_h - 4, bat_pct <= 20 ? kYellow : kCyan);
+    }
   }
 
   // 2x3 OLEDS3Watch-style App Launcher Grid
