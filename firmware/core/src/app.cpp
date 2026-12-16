@@ -1162,38 +1162,73 @@ bool App::wayfinder_tap(int x, int y) {
   if (!clock_showing_ || !ui_) return false;
   const int W = ui_->area().width;
   const int H = ui_->area().height;
-  // Bottom corners of the 410x502 AMOLED (or scaled panel)
-  if (y < H - 95) return false;
-  if (x < W / 2 - 20) {
-    // Bottom-left: cycle volume 0 -> 25 -> 50 -> 75 -> 100
-    int next_vol = ((volume_ / 25) + 1) * 25;
-    if (next_vol > 100) next_vol = 0;
-    volume_ = static_cast<uint8_t>(next_vol);
-    if (hal_.speaker) hal_.speaker->set_volume(volume_);
-    if (hal_.storage) hal_.storage->set("volume", std::to_string(volume_));
-    activity_at_ = now();
-    clock_rest_at_ = now();
-    ui_->invalidate();
-    update_model();
-    return true;
+  if (W <= 0 || H <= 0) return false;
+
+  const int pad_x = std::max(14, W / 24);
+  const int top_y = std::max(12, H / 36);
+  const int grid_top = top_y + 48;
+  const int grid_bot = H - std::max(16, H / 28);
+  const int gap_x = 12;
+  const int gap_y = 12;
+  const int cols = 2;
+  const int rows = 3;
+  const int tile_w = (W - pad_x * 2 - gap_x * (cols - 1)) / cols;
+  const int tile_h = (grid_bot - grid_top - gap_y * (rows - 1)) / rows;
+
+  if (x < pad_x || x > W - pad_x || y < grid_top || y > grid_bot) return false;
+
+  const int col = (x - pad_x) / (tile_w + gap_x);
+  const int row = (y - grid_top) / (tile_h + gap_y);
+  if (col < 0 || col >= cols || row < 0 || row >= rows) return false;
+
+  // Ignore taps inside the gaps between tiles
+  const int local_x = (x - pad_x) - col * (tile_w + gap_x);
+  const int local_y = (y - grid_top) - row * (tile_h + gap_y);
+  if (local_x > tile_w || local_y > tile_h) return false;
+
+  const int idx = row * cols + col;
+  activity_at_ = now();
+  clock_rest_at_ = now();
+
+  switch (idx) {
+    case 0:  // HERMES AI Voice
+      start_listening(false);
+      return true;
+    case 1:  // WIDGETS (Timer / Stopwatch / Info)
+      open_widgets();
+      return true;
+    case 2:  // AGENTS / Profiles
+      open_profile_picker();
+      return true;
+    case 3:  // SETTINGS
+      open_settings();
+      return true;
+    case 4: {  // VOLUME cycle
+      int next_vol = ((volume_ / 25) + 1) * 25;
+      if (next_vol > 100) next_vol = 0;
+      volume_ = static_cast<uint8_t>(next_vol);
+      if (hal_.speaker) hal_.speaker->set_volume(volume_);
+      if (hal_.storage) hal_.storage->set("volume", std::to_string(volume_));
+      ui_->invalidate();
+      update_model();
+      return true;
+    }
+    case 5: {  // BRIGHTNESS cycle
+      uint8_t next_bri = 10;
+      if (brightness_ < 30) next_bri = 30;
+      else if (brightness_ < 55) next_bri = 55;
+      else if (brightness_ < 80) next_bri = 80;
+      else if (brightness_ < 100) next_bri = 100;
+      brightness_ = next_bri;
+      apply_backlight();
+      if (hal_.storage) hal_.storage->set("brightness", std::to_string(brightness_));
+      ui_->invalidate();
+      update_model();
+      return true;
+    }
+    default:
+      return false;
   }
-  if (x > W / 2 + 20) {
-    // Bottom-right: cycle brightness 10 -> 30 -> 55 -> 80 -> 100
-    uint8_t next_bri = 10;
-    if (brightness_ < 30) next_bri = 30;
-    else if (brightness_ < 55) next_bri = 55;
-    else if (brightness_ < 80) next_bri = 80;
-    else if (brightness_ < 100) next_bri = 100;
-    brightness_ = next_bri;
-    apply_backlight();
-    if (hal_.storage) hal_.storage->set("brightness", std::to_string(brightness_));
-    activity_at_ = now();
-    clock_rest_at_ = now();
-    ui_->invalidate();
-    update_model();
-    return true;
-  }
-  return false;
 }
 
 void App::profile_choose(int cell) {

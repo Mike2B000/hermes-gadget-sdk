@@ -2607,156 +2607,137 @@ void Ui::draw_widget(const UiModel& m) {
 //     cyan->amber->red as it drains
 //   - the mascot small in the upper band, so the Hermes presence is not lost
 void Ui::draw_wayfinder(const UiModel& m) {
-  const uint32_t key = Hash().add(m.clock_time).add(m.clock_date).val(m.clock_minute).val(m.shift_step)
-                           .val(m.clock_second).val(m.battery).val(m.battery_charging)
-                           .val(m.clock_volume).val(m.clock_brightness).val(m.lang)
-                           .add(m.face ? m.face->hash : std::string()).get();
-  if (valid_ && full_face_ == FullFace::Clock && key == face_hash_) return;
-  full_face_ = FullFace::Clock;
-  face_hash_ = key;
-  valid_ = true;
+  Canvas p = canvas();
+  const int W = p.width();
+  const int H = p.height();
+  if (W <= 0 || H <= 0) return;
 
-  const int W = panel_.width, H = panel_.height;
-  const BurnInShift shift = burn_in_shift(shift_step(m));
-  const int cx = W / 2 + shift.dx;
-  const int cy = H / 2 + shift.dy;
+  constexpr uint16_t kBlack     = rgb565(0, 0, 0);
+  constexpr uint16_t kPanelBg   = rgb565(12, 20, 30);
+  constexpr uint16_t kDialWhite = rgb565(232, 248, 255);
+  constexpr uint16_t kDarkInk   = rgb565(10, 18, 28);
+  constexpr uint16_t kCyan      = rgb565(34, 211, 238);
+  constexpr uint16_t kCyanDim   = rgb565(14, 96, 118);
+  constexpr uint16_t kYellow    = rgb565(250, 204, 21);
+  constexpr uint16_t kYellowDim = rgb565(120, 96, 12);
 
-  constexpr uint16_t kBlack      = rgb565(0, 0, 0);
-  constexpr uint16_t kPanelBg    = rgb565(10, 18, 26);
-  constexpr uint16_t kDialWhite  = rgb565(228, 248, 255);
-  constexpr uint16_t kDarkInk    = rgb565(8, 16, 28);
-  constexpr uint16_t kCyan       = rgb565(34, 211, 238);
-  constexpr uint16_t kCyanDim    = rgb565(14, 96, 118);
-  constexpr uint16_t kYellow     = rgb565(250, 204, 21);
-  constexpr uint16_t kYellowDim  = rgb565(120, 96, 12);
+  p.fill_rect(0, 0, W, H, kBlack);
 
-  int hr = 12, mn = m.clock_minute % 60;
-  if (!m.clock_time.empty()) {
-    const size_t colon = m.clock_time.find(':');
-    if (colon != std::string::npos) {
-      int ph = 0, pm = 0;
-      for (size_t i = 0; i < colon; ++i)
-        if (m.clock_time[i] >= '0' && m.clock_time[i] <= '9') ph = ph * 10 + (m.clock_time[i] - '0');
-      for (size_t i = colon + 1; i < m.clock_time.size(); ++i) {
-        if (m.clock_time[i] >= '0' && m.clock_time[i] <= '9') pm = pm * 10 + (m.clock_time[i] - '0');
-        else break;
-      }
-      hr = ph;
-      mn = pm % 60;
-    }
+  const int pad_x = std::max(14, W / 24);
+  const int top_y = std::max(12, H / 36);
+
+  // Top Status Bar: Digital Time, Date, & Battery
+  const std::string time_str = m.clock_time.empty() ? "12:00" : m.clock_time;
+  p.text(pad_x, top_y, time_str, 3, kDialWhite);
+
+  const std::string date_str = m.clock_date.empty() ? "HERMES OS" : fit(m.clock_date, 12);
+  p.text(pad_x, top_y + 28, date_str, 1, kCyan);
+
+  const int bat_pct = std::clamp(m.battery >= 0 ? static_cast<int>(m.battery) : 100, 0, 100);
+  const std::string bat_lbl = (m.battery_charging ? "+" : "") + std::to_string(bat_pct) + "%";
+  const int bar_w = 46;
+  const int bar_x = W - pad_x - bar_w - 4;
+  p.text(W - pad_x - Canvas::text_width(bat_lbl, 1), top_y + 2, bat_lbl, 1, bat_pct <= 20 ? kYellow : kCyan);
+  p.fill_rect(bar_x, top_y + 15, bar_w, 10, kPanelBg);
+  p.fill_rect(bar_x, top_y + 15, bar_w, 1, kCyan);
+  p.fill_rect(bar_x, top_y + 24, bar_w, 1, kCyan);
+  p.fill_rect(bar_x, top_y + 15, 1, 10, kCyan);
+  p.fill_rect(bar_x + bar_w - 1, top_y + 15, 1, 10, kCyan);
+  p.fill_rect(bar_x + bar_w, top_y + 18, 3, 4, kYellow);
+  const int fill_w = (bar_w - 4) * bat_pct / 100;
+  if (fill_w > 0) {
+    p.fill_rect(bar_x + 2, top_y + 17, fill_w, 6, bat_pct <= 20 ? kYellow : kCyan);
   }
-  const int sec = m.clock_second % 60;
 
-  const int r_outer = (std::min(W, H) - 96) / 2;
-  const int r_black = r_outer * 68 / 100;
-  const int r_cyan  = r_outer * 57 / 100;
-  const int r_core  = r_outer * 48 / 100;
+  // 2x3 OLEDS3Watch-style App Launcher Grid
+  const int grid_top = top_y + 48;
+  const int grid_bot = H - std::max(16, H / 28);
+  const int gap_x = 12;
+  const int gap_y = 12;
+  const int cols = 2;
+  const int rows = 3;
+  const int tile_w = (W - pad_x * 2 - gap_x * (cols - 1)) / cols;
+  const int tile_h = (grid_bot - grid_top - gap_y * (rows - 1)) / rows;
 
-  each_window(0, H, [&](int, int) {
-    Canvas p = panel_canvas();
-    p.fill_rect(0, 0, W, H, kBlack);
-    p.fill_rect(cx - 4, 28, 8, 8, kYellow);
+  const int vol = std::clamp(static_cast<int>(m.clock_volume), 0, 100);
+  const int bri = std::clamp(static_cast<int>(m.clock_brightness), 0, 100);
 
-    const int pad_x = 46;
-    const int pad_y = 36;
-    const int bar_w = 64;
-    const int bar_x = W - pad_x - bar_w;
+  struct TileSpec {
+    std::string title;
+    std::string sub;
+    uint16_t accent;
+    uint16_t dim;
+    int bar_pct;  // -1 = icon badge, 0..100 = progress bar
+  };
 
-    // Top-Left: Real Digital Time + HERMES
-    p.text(pad_x, pad_y, m.clock_time.empty() ? "--:--" : m.clock_time, 2, kCyan);
-    p.text(pad_x, pad_y + 19, "HERMES", 1, kYellow);
+  const TileSpec tiles[6] = {
+      {"HERMES",   "VOICE AI",    kCyan,   kCyanDim,   -1},
+      {"WIDGETS",  "TIMER & TOOLS", kYellow, kYellowDim, -1},
+      {"AGENTS",   "PROFILES",    kYellow, kYellowDim, -1},
+      {"SETTINGS", "SYSTEM",      kCyan,   kCyanDim,   -1},
+      {"VOL " + std::to_string(vol) + "%", "TAP TO STEP", kCyan,   kCyanDim,   vol},
+      {"BRI " + std::to_string(bri) + "%", "TAP TO STEP", kYellow, kYellowDim, bri},
+  };
 
-    // Top-Right: Live Battery Bar + %
-    const int bat_pct = std::clamp(m.battery >= 0 ? static_cast<int>(m.battery) : 100, 0, 100);
-    const std::string bat_lbl = (m.battery_charging ? "+" : "") + std::to_string(bat_pct) + "%";
-    p.text(W - pad_x - Canvas::text_width(bat_lbl, 1), pad_y, bat_lbl, 1, bat_pct <= 20 ? kYellow : kCyan);
-    p.fill_rect(bar_x, pad_y + 12, bar_w - 3, 10, kPanelBg);
-    p.fill_rect(bar_x, pad_y + 12, bar_w - 3, 1, kCyan);
-    p.fill_rect(bar_x, pad_y + 21, bar_w - 3, 1, kCyan);
-    p.fill_rect(bar_x, pad_y + 12, 1, 10, kCyan);
-    p.fill_rect(bar_x + bar_w - 4, pad_y + 12, 1, 10, kCyan);
-    p.fill_rect(bar_x + bar_w - 3, pad_y + 15, 3, 4, kYellow);
-    const int fill_w = (bar_w - 7) * bat_pct / 100;
-    if (fill_w > 0) p.fill_rect(bar_x + 2, pad_y + 14, fill_w, 6, bat_pct <= 20 ? kYellow : kCyan);
+  for (int idx = 0; idx < 6; ++idx) {
+    const int r = idx / cols;
+    const int c = idx % cols;
+    const int tx = pad_x + c * (tile_w + gap_x);
+    const int ty = grid_top + r * (tile_h + gap_y);
+    const auto& t = tiles[idx];
 
-    // Bottom-Left: Live Volume Setting & Bar
-    const int vol = std::clamp(static_cast<int>(m.clock_volume), 0, 100);
-    p.text(pad_x, H - pad_y - 22, "VOL " + std::to_string(vol) + "%", 1, kYellow);
-    p.fill_rect(pad_x, H - pad_y - 10, bar_w, 6, kYellowDim);
-    p.fill_rect(pad_x, H - pad_y - 10, bar_w * vol / 100, 6, kYellow);
+    // Tile background + beveled border
+    p.fill_rect(tx + 2, ty, tile_w - 4, tile_h, kPanelBg);
+    p.fill_rect(tx, ty + 2, tile_w, tile_h - 4, kPanelBg);
+    p.fill_rect(tx + 2, ty, tile_w - 4, 2, t.accent);
+    p.fill_rect(tx + 2, ty + tile_h - 2, tile_w - 4, 2, t.dim);
+    p.fill_rect(tx, ty + 2, 2, tile_h - 4, t.accent);
+    p.fill_rect(tx + tile_w - 2, ty + 2, 2, tile_h - 4, t.dim);
 
-    // Bottom-Right: Live Brightness Setting & Bar
-    const int bri = std::clamp(static_cast<int>(m.clock_brightness), 0, 100);
-    const std::string bri_lbl = "BRI " + std::to_string(bri) + "%";
-    p.text(W - pad_x - Canvas::text_width(bri_lbl, 1), H - pad_y - 22, bri_lbl, 1, kCyan);
-    p.fill_rect(bar_x, H - pad_y - 10, bar_w, 6, kCyanDim);
-    p.fill_rect(bar_x, H - pad_y - 10, bar_w * bri / 100, 6, kCyan);
+    const int cx = tx + tile_w / 2;
+    const int icon_y = ty + tile_h / 2 - 14;
 
-    // Outer Cyan-White Dial + Yellow Hour Ticks
-    p.fill_circle(cx, cy, r_outer, kDialWhite);
-    p.ring(cx, cy, r_outer, 2, kCyanDim);
-    for (int i = 0; i < 60; ++i) {
-      const double ang = (i * 6.0 - 90.0) * 3.14159265358979 / 180.0;
-      const double cs = std::cos(ang), sn = std::sin(ang);
-      const bool is_hr = (i % 5 == 0);
-      const int r0 = is_hr ? r_outer - 13 : r_outer - 7;
-      for (int r = r0; r <= r_outer - 2; ++r) {
-        const int px = cx + static_cast<int>(cs * r), py = cy + static_cast<int>(sn * r);
-        if (is_hr) p.fill_rect(px - 1, py - 1, 3, 3, kYellow);
-        else p.pixel(px, py, kDarkInk);
-      }
-      if (is_hr) {
-        const std::string ns = std::to_string((i == 0) ? 12 : (i / 5));
-        p.text(cx + static_cast<int>(cs * (r_outer - 27)) - Canvas::text_width(ns, 2) / 2,
-               cy + static_cast<int>(sn * (r_outer - 27)) - 7, ns, 2, kDarkInk);
-      }
+    if (idx == 0) {
+      // Hermes AI glowing orb + mic waves
+      p.fill_circle(cx, icon_y, 18, kCyanDim);
+      p.ring(cx, icon_y, 18, 2, kCyan);
+      p.fill_circle(cx, icon_y, 7, kYellow);
+    } else if (idx == 1) {
+      // Widgets / Stopwatch ring
+      p.fill_circle(cx, icon_y, 18, kYellowDim);
+      p.ring(cx, icon_y, 18, 2, kYellow);
+      p.fill_rect(cx - 1, icon_y - 10, 2, 11, kDialWhite);
+      p.fill_rect(cx, icon_y, 8, 2, kCyan);
+    } else if (idx == 2) {
+      // Agents / Profiles dual badges
+      p.fill_circle(cx - 7, icon_y, 12, kYellowDim);
+      p.ring(cx - 7, icon_y, 12, 2, kYellow);
+      p.fill_circle(cx + 8, icon_y + 2, 10, kCyanDim);
+      p.ring(cx + 8, icon_y + 2, 10, 2, kCyan);
+    } else if (idx == 3) {
+      // Settings sliders
+      p.fill_rect(cx - 18, icon_y - 8, 36, 3, kCyanDim);
+      p.fill_rect(cx - 6, icon_y - 11, 8, 9, kCyan);
+      p.fill_rect(cx - 18, icon_y + 6, 36, 3, kYellowDim);
+      p.fill_rect(cx + 4, icon_y + 3, 8, 9, kYellow);
+    } else {
+      // Volume / Brightness bar inside tile
+      const int bw = tile_w - 28;
+      const int bx = tx + 14;
+      const int by = icon_y - 4;
+      p.fill_rect(bx, by, bw, 10, kDarkInk);
+      p.fill_rect(bx, by, bw, 1, t.accent);
+      p.fill_rect(bx, by + 9, bw, 1, t.accent);
+      const int fw = (bw - 2) * t.bar_pct / 100;
+      if (fw > 0) p.fill_rect(bx + 1, by + 1, fw, 8, t.accent);
     }
 
-    // Inner Cyan Compass Bezel & Black Core
-    p.fill_circle(cx, cy, r_black, kDarkInk);
-    p.ring(cx, cy, r_black, 2, kCyanDim);
-    p.fill_circle(cx, cy, r_cyan, kCyan);
-    p.ring(cx, cy, r_cyan, 2, kCyanDim);
-    p.fill_circle(cx, cy, r_core, kBlack);
-
-    // Date + 3 Sub-Dials
-    const std::string d_short = m.clock_date.empty() ? "WAYFINDER" : fit(m.clock_date, 8);
-    p.text(cx - Canvas::text_width(d_short, 1) / 2, cy - r_core + 16, d_short, 1, kYellow);
-
-    const int sub_r = 18;
-    const int sl_x = cx - r_core + 28;
-    p.fill_circle(sl_x, cy, sub_r, kCyanDim);
-    p.ring(sl_x, cy, sub_r, 2, kCyan);
-    p.text(sl_x - Canvas::text_width("H", 1) / 2, cy - 4, "H", 1, kDialWhite);
-
-    const int sr_x = cx + r_core - 28;
-    const std::string bat_s = std::to_string(bat_pct);
-    p.fill_circle(sr_x, cy, sub_r, kYellowDim);
-    p.ring(sr_x, cy, sub_r, 2, kYellow);
-    p.text(sr_x - Canvas::text_width(bat_s, 1) / 2, cy - 4, bat_s, 1, kYellow);
-
-    const int sb_y = cy + r_core - 25;
-    p.fill_circle(cx, sb_y, sub_r, kPanelBg);
-    p.ring(cx, sb_y, sub_r, 2, kCyanDim);
-    p.fill_rect(cx - 6, sb_y, 13, 2, kCyan);
-    p.fill_rect(cx, sb_y - 6, 2, 13, kCyan);
-    p.text(cx - 3, sb_y - 14, "N", 1, kYellow);
-
-    // Live Analog Hands (Hour, Cyan Minute, Yellow Second)
-    auto draw_hand = [&](double deg, int len, int thick, uint16_t col, int tail = 0) {
-      const double rad = (deg - 90.0) * 3.14159265358979 / 180.0;
-      const double cs = std::cos(rad), sn = std::sin(rad);
-      for (int r = -tail; r <= len; ++r)
-        p.fill_rect(cx + static_cast<int>(cs * r) - thick / 2,
-                    cy + static_cast<int>(sn * r) - thick / 2, thick, thick, col);
-    };
-
-    draw_hand(((hr % 12) + mn / 60.0) * 30.0, r_core - 12, 6, kDialWhite);
-    draw_hand((mn + sec / 60.0) * 6.0, r_outer - 18, 4, kCyan);
-    draw_hand(sec * 6.0, r_outer - 10, 2, kYellow, 14);
-    p.fill_circle(cx, cy, 5, kYellow);
-    p.fill_circle(cx, cy, 2, kBlack);
-  });
+    // Tile title + subtitle
+    const int title_w = Canvas::text_width(t.title, 2);
+    p.text(cx - title_w / 2, ty + tile_h - 38, t.title, 2, kDialWhite);
+    const int sub_w = Canvas::text_width(t.sub, 1);
+    p.text(cx - sub_w / 2, ty + tile_h - 18, t.sub, 1, t.accent);
+  }
 }
 
 void Ui::draw_clock(const UiModel& m) {
