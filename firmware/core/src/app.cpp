@@ -211,7 +211,11 @@ const App::Route App::kRoutes[] = {
     {"face.thumb.end", &App::h_face_thumb_end}, {"diag", &App::h_diag},
 };
 
-App::App(Hal& hal, DeviceProfile profile) : hal_(hal), profile_(std::move(profile)) {}
+App::App(Hal& hal, DeviceProfile profile) : hal_(hal), profile_(std::move(profile)) {
+  if (hal_.display && hal_.display->size().width >= 360) {
+    clock_showing_ = true;
+  }
+}
 
 void App::log(LogLevel level, std::string_view msg) {
   if (hal_.system) hal_.system->log(level, msg);
@@ -3439,7 +3443,7 @@ void App::clock_model(UiModel& m) const {
                           {tr(static_cast<Msg>(static_cast<int>(Msg::WeekdaySun) + std::min<unsigned>(w.weekday, 6))),
                            tr(static_cast<Msg>(static_cast<int>(Msg::MonthJan) + std::clamp<int>(w.month, 1, 12) - 1)),
                            std::to_string(w.day)})
-                     : std::string("WAYFINDER");
+                     : std::string("HERMES OS");
   m.clock_minute = w.minute;
   m.clock_second = w.second;
   m.clock_volume = volume_;
