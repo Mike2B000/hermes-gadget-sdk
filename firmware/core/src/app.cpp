@@ -211,11 +211,7 @@ const App::Route App::kRoutes[] = {
     {"face.thumb.end", &App::h_face_thumb_end}, {"diag", &App::h_diag},
 };
 
-App::App(Hal& hal, DeviceProfile profile) : hal_(hal), profile_(std::move(profile)) {
-  if (profile_.board.find("amoled-206") != std::string::npos) {
-    clock_showing_ = true;
-  }
-}
+App::App(Hal& hal, DeviceProfile profile) : hal_(hal), profile_(std::move(profile)) {}
 
 void App::log(LogLevel level, std::string_view msg) {
   if (hal_.system) hal_.system->log(level, msg);
@@ -308,6 +304,9 @@ void App::begin() {
   }
   device_id_ = proto::device_id_for_key(key_.data(), key_.size());
   load_settings();
+  if (ui_ && ui_->area().width >= 360) {
+    clock_showing_ = true;
+  }
   agent_profile_ = setting("profile", "default");  // shown until Hermes confirms it; not a console setting
 
   if (hal_.speaker) {
@@ -1161,6 +1160,17 @@ bool App::show_reply_text() {
 int App::profile_row_hit(int x, int y) const { return ui_ ? ui_->profile_row_hit(model_, x, y) : -1; }
 
 void App::profile_tap(int x, int y) { profile_choose(profile_row_hit(x, y)); }
+
+void App::show_launcher() {
+  if (!ui_ || ui_->area().width < 360) return;
+  clock_showing_ = true;
+  activity_at_ = now();
+  clock_rest_at_ = now();
+  display_dimmed_ = false;
+  apply_backlight();
+  ui_->invalidate();
+  update_model();
+}
 
 bool App::wayfinder_tap(int x, int y) {
   if (!clock_showing_ || !ui_) return false;
