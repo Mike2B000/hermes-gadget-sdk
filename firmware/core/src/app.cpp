@@ -212,7 +212,7 @@ const App::Route App::kRoutes[] = {
 };
 
 App::App(Hal& hal, DeviceProfile profile) : hal_(hal), profile_(std::move(profile)) {
-  if (hal_.display && hal_.display->size().width >= 360) {
+  if (profile_.board.find("amoled-206") != std::string::npos) {
     clock_showing_ = true;
   }
 }
