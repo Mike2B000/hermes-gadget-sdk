@@ -433,7 +433,7 @@ void App::begin() {
   phase_ = Phase::Boot;
   phase_since_ = now();
   boot_until_ = now() + kBootScreenMs;
-  if (ui_ && ui_->area().width >= 360 && profile_.board.find("sim-") == std::string::npos) {
+  if (ui_ && ui_->area().width >= 360 && profile_.board.find("206") != std::string::npos && profile_.board.find("sim-") == std::string::npos) {
     clock_showing_ = true;
     phase_ = Phase::NoNetwork;
     boot_until_ = 0;

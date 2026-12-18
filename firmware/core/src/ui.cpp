@@ -2623,6 +2623,17 @@ void Ui::draw_wayfinder(const UiModel& m) {
 
   p.fill_rect(0, 0, W, H, kBlack);
 
+  if (W < 360 || H < 360) {
+    const std::string t_str = m.clock_time.empty() ? "12:00" : m.clock_time;
+    p.text(4, std::max(12, H / 2 - 8), t_str, W >= 200 ? 2 : 1, kDialWhite);
+    if (m.battery >= 0 && W >= 120) {
+      const int bat_pct = std::clamp(static_cast<int>(m.battery), 0, 100);
+      const std::string bat_lbl = (m.battery_charging ? "+" : "") + std::to_string(bat_pct) + "%";
+      p.text(std::max(4, W - Canvas::text_width(bat_lbl, 1) - 4), 1, bat_lbl, 1, kCyan);
+    }
+    return;
+  }
+
   const int pad_x = std::max(14, W / 24);
   const int top_y = (H >= 320) ? 12 : 2;
 
