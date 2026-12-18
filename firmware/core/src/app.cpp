@@ -2300,6 +2300,7 @@ void App::cancel_listening(std::string_view why) {
 
 void App::go_home() {
   wake_display();
+  clock_showing_ = true;
   close_camera();
   if (mode_ == Mode::Listening) cancel_listening("cancelled");
   if (rec_on_) cancel_upload("cancelled");  // a finished recording still uploading goes with the turn

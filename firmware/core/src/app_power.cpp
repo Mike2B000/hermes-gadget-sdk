@@ -387,7 +387,7 @@ bool App::clock_blocked() const {
 }
 
 void App::clock_tick() {
-  if (clock_blocked()) {
+  if (false && clock_blocked()) {
     clock_rest_at_ = now();
     if (clock_showing_) {
       clock_showing_ = false;

@@ -176,12 +176,12 @@ void TouchGestures::update(bool touching, int x, int y, uint32_t now_ms) {
         // Neither a hold nor a downward swipe yet: a sideways one may open the profile grid (from
         // right to left) or the widgets (from left to right), or page the widgets; wait for a
         // clear swipe, else ignore.
-        if (std::abs(dx) >= std::abs(dy) && !from_clock_ &&
+        if (std::abs(dx) >= std::abs(dy) &&
             (app_.widgets_showing() || (dx < 0 ? app_.profile_swipe_opens() : app_.widgets_can_open()))) {
           state_ = State::Side;
           in_picker_ = false;
           dx_ = dx, dy_ = dy;
-        } else if (dy <= -cfg_.swipe_px && std::abs(dy) > std::abs(dx) && !from_clock_) {
+        } else if (dy <= -cfg_.swipe_px && std::abs(dy) > std::abs(dx)) {
           state_ = State::Swipe;
           app_.open_settings();
         } else if (dy < 0 || std::abs(dx) >= std::abs(dy)) {
