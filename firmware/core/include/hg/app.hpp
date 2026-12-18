@@ -742,7 +742,7 @@ class App {
   uint32_t screen_timeout_ms_ = 0;
   uint32_t clock_after_ms_ = 0;  // the `clock` setting: rest before the clock face, 0 = off
   bool clock_24h_ = true;        // the `time_format` setting
-  bool clock_showing_ = false;   // the clock face is up (App::clock_tick)
+  bool clock_showing_ = true;   // the clock face is up (App::clock_tick)
   uint32_t clock_rest_at_ = 0;   // when the last block on the clock ended; rest counts from the later of this and activity_at_
   bool wall_valid_ = false;      // the port knows the time of day (Hal::System::wall_time)
   WallTime wall_{};              // the last reading behind the clock face

@@ -1203,7 +1203,9 @@ bool App::wayfinder_tap(int x, int y) {
 
   switch (idx) {
     case 0:  // HERMES AI Voice
-      start_listening(false);
+      clock_showing_ = false;
+      if (ui_) ui_->invalidate();
+      update_model();
       return true;
     case 1:  // WIDGETS (Timer / Stopwatch / Info)
       open_widgets();
