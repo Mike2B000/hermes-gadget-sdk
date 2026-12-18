@@ -435,6 +435,8 @@ void App::begin() {
   boot_until_ = now() + kBootScreenMs;
   if (ui_ && ui_->area().width >= 360) {
     clock_showing_ = true;
+    phase_ = Phase::NoNetwork;
+    boot_until_ = 0;
   }
   update_model();
   char buf[96];
