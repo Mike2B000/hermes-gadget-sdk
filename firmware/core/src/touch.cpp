@@ -183,7 +183,7 @@ void TouchGestures::update(bool touching, int x, int y, uint32_t now_ms) {
           dx_ = dx, dy_ = dy;
         } else if (dy <= -cfg_.swipe_px && std::abs(dy) > std::abs(dx) && !from_clock_) {
           state_ = State::Swipe;
-          app_.show_launcher();
+          app_.open_settings();
         } else if (dy < 0 || std::abs(dx) >= std::abs(dy)) {
           state_ = State::Ignored;
         }
