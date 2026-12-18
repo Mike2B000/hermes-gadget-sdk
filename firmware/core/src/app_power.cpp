@@ -372,12 +372,16 @@ bool App::clock_blocked() const {
   if (phase_ == Phase::Boot) return true;
   if (screen_busy() || settings_open() || (overlay_ != Overlay::None && overlay_ != Overlay::Widgets)) return true;
   if (alarm_ || timer_active()) return true;
-  if (!fatal_.empty() || !notice_.empty()) return true;
-  if (power_status_ && power_status_->battery_percent && *power_status_->battery_percent <= 10 &&
-      power_status_->external_power == false)
-    return true;
+  const bool is_watch_410 = (ui_ && ui_->area().width == 410 && ui_->area().height == 502);
+  if (!fatal_.empty()) return true;
+  if (!is_watch_410) {
+    if (!notice_.empty()) return true;
+    if (power_status_ && power_status_->battery_percent && *power_status_->battery_percent <= 10 &&
+        power_status_->external_power == false)
+      return true;
+    if (!hint_flash_.empty()) return true;
+  }
   if (!reply_.empty() && static_cast<int32_t>(reply_until_ - now()) > 0) return true;
-  if (!hint_flash_.empty()) return true;
   if (display_sleeping_) return true;
   return false;
 }
@@ -395,7 +399,7 @@ void App::clock_tick() {
   if (clock_showing_) return;
 
   if (!s_home_clock_booted) {
-    if (now() < 2500) return;
+    if (!(ui_ && ui_->area().width == 410 && ui_->area().height == 502) && now() < 2500) return;
     s_home_clock_booted = true;
     clock_showing_ = true;
     apply_backlight();

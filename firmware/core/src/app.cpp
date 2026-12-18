@@ -433,11 +433,6 @@ void App::begin() {
   phase_ = Phase::Boot;
   phase_since_ = now();
   boot_until_ = now() + kBootScreenMs;
-  if (ui_ && ui_->area().width == 410 && ui_->area().height == 502) {
-    clock_showing_ = true;
-    phase_ = Phase::NoNetwork;
-    boot_until_ = 0;
-  }
   update_model();
   char buf[96];
   std::snprintf(buf, sizeof(buf), "device %s ready (board %s, fw %s)", device_id_.c_str(), profile_.board.c_str(),
