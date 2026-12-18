@@ -304,9 +304,6 @@ void App::begin() {
   }
   device_id_ = proto::device_id_for_key(key_.data(), key_.size());
   load_settings();
-  if (ui_ && ui_->area().width >= 360) {
-    clock_showing_ = true;
-  }
   agent_profile_ = setting("profile", "default");  // shown until Hermes confirms it; not a console setting
 
   if (hal_.speaker) {
@@ -436,6 +433,9 @@ void App::begin() {
   phase_ = Phase::Boot;
   phase_since_ = now();
   boot_until_ = now() + kBootScreenMs;
+  if (ui_ && ui_->area().width >= 360) {
+    clock_showing_ = true;
+  }
   update_model();
   char buf[96];
   std::snprintf(buf, sizeof(buf), "device %s ready (board %s, fw %s)", device_id_.c_str(), profile_.board.c_str(),
