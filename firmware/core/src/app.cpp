@@ -3185,14 +3185,14 @@ void App::update_model() {
     const std::string reason = fatal_ == i18n::english(Msg::NoServerConfigured) ? tr(Msg::NoServerConfigured) : fatal_;
     m.detail = reason + "\n" + (server_url_.empty() ? std::string(tr(Msg::SerialSetServer)) : tr(Msg::ServerUrl, {server_url_}));
     m.hint = tr(Msg::SeeDocs);
-  } else if (phase_ == Phase::NoNetwork && !held && !clock_showing_) {
+  } else if (phase_ == Phase::NoNetwork && !held && !(clock_showing_ && ui_ && ui_->area().width == 410 && ui_->area().height == 502)) {
     m.screen = Screen::Offline;
     m.hero = true;
     m.caption_lines = 2;
     m.headline = tr(Msg::NoNetwork);
     m.detail = network_detail_.empty() ? std::string(tr(Msg::WaitingForWifi)) : network_detail_;
     m.hint = tr(Msg::ConfigureWifiSerial);
-  } else if ((phase_ == Phase::Connecting || phase_ == Phase::Handshake) && !held && !clock_showing_) {
+  } else if ((phase_ == Phase::Connecting || phase_ == Phase::Handshake) && !held && !(clock_showing_ && ui_ && ui_->area().width == 410 && ui_->area().height == 502)) {
     m.screen = Screen::Connecting;
     m.hero = true;
     m.caption_lines = kCaptionLines;
