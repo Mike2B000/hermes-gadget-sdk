@@ -83,7 +83,6 @@ void TouchGestures::update(bool touching, int x, int y, uint32_t now_ms) {
     app_.close_notices_for_input();  // a low battery alert goes, and the touch acts on what is under it
     state_ = app_.profile_picker_open() ? State::Picker
               : app_.choice_touch_live() ? State::Choice
-              : !from_clock_ && app_.settings_title_hit(x, y) ? State::Settings
               : app_.settings_list_live() ? State::List
               : app_.camera_tap_live() ? State::Camera
               : State::Pending;
@@ -140,12 +139,22 @@ void TouchGestures::update(bool touching, int x, int y, uint32_t now_ms) {
       break;
     case State::ChoiceScroll: app_.choice_drag(dy); break;
     case State::List:  // still a tap until the finger leaves the slop
-      if (std::abs(dx) > cfg_.slop_px || std::abs(dy) > cfg_.slop_px) {
+      if (dx >= cfg_.swipe_px && std::abs(dx) > 2 * std::abs(dy)) {
+        state_ = State::Ignored;
+        app_.close_settings();
+      } else if (std::abs(dx) > cfg_.slop_px || std::abs(dy) > cfg_.slop_px) {
         state_ = State::ListDrag;
         app_.settings_drag(x, y);
       }
       break;
-    case State::ListDrag: app_.settings_drag(x, y); break;
+    case State::ListDrag:
+      if (dx >= cfg_.swipe_px && std::abs(dx) > 2 * std::abs(dy)) {
+        state_ = State::Ignored;
+        app_.close_settings();
+      } else {
+        app_.settings_drag(x, y);
+      }
+      break;
     case State::Camera:  // tap to act; a swipe down leaves (or cancels the countdown)
       if (swiped_down) {
         state_ = State::Swipe;
@@ -184,7 +193,7 @@ void TouchGestures::update(bool touching, int x, int y, uint32_t now_ms) {
         } else if (dy <= -cfg_.swipe_px && std::abs(dy) > std::abs(dx)) {
           state_ = State::Swipe;
           app_.open_settings();
-        } else if (dy < 0 || std::abs(dx) >= std::abs(dy)) {
+        } else if (std::abs(dx) >= std::abs(dy)) {
           state_ = State::Ignored;
         }
       } else {
