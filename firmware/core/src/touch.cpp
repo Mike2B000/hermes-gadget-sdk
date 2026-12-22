@@ -66,7 +66,7 @@ void TouchGestures::update(bool touching, int x, int y, uint32_t now_ms) {
         }
         break;
       case State::Talk: release(Button::Talk); break;
-      case State::Swipe: release(Button::Cancel); break;
+      case State::Swipe: if (!app_.settings_open()) release(Button::Cancel); break;
       default: break;
     }
     state_ = State::Idle;
@@ -78,7 +78,7 @@ void TouchGestures::update(bool touching, int x, int y, uint32_t now_ms) {
     // tap lands on nothing and its hold talks to the Ready screen it brought back.
     from_clock_ = app_.clock_showing();
     if (app_.touch_ignored()) { state_ = State::Ignored; return; }  // touch_wake off: a key wakes it
-    if (app_.wake_display()) { state_ = State::Ignored; return; }
+    if (!from_clock_ && app_.wake_display()) { state_ = State::Ignored; return; }
     app_.mark_reply_read();  // what was on screen, before a notice over the reply closes
     app_.close_notices_for_input();  // a low battery alert goes, and the touch acts on what is under it
     state_ = app_.profile_picker_open() ? State::Picker
